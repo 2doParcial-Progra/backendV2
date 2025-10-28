@@ -1,4 +1,3 @@
-// Controllers/OrdersController.cs
 using System.Security.Claims;
 using test2API.Data;
 using test2API.Dto.Order;
@@ -14,7 +13,7 @@ namespace test2API.Controllers;
 [Authorize]
 public class OrdersController(AppDbContext context) : ControllerBase
 {
-    // Cliente: crear pedido (descuenta stock si todo ok; si falta stock en cualquiera, no crea)
+    // Cliente crea pedido: valida stock y descuenta dentro de transacción
     [HttpPost]
     [Authorize(Roles = "Cliente")]
     public async Task<IActionResult> Create(OrderCreateDto dto)
@@ -22,7 +21,6 @@ public class OrdersController(AppDbContext context) : ControllerBase
         if (!ModelState.IsValid) return BadRequest(ModelState);
         var clientId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-        // Validar que todos los productos existan, pertenezcan a esa empresa y tengan stock
         var productIds = dto.Items.Select(i => i.ProductId).ToList();
         var products = await context.Products
             .Where(p => productIds.Contains(p.Id))
@@ -34,7 +32,6 @@ public class OrdersController(AppDbContext context) : ControllerBase
         if (products.Values.Any(p => p.CompanyId != dto.CompanyId))
             return BadRequest("Todos los productos del pedido deben pertenecer a la misma empresa.");
 
-        // Chequear stock
         foreach (var item in dto.Items)
         {
             var p = products[item.ProductId];
@@ -42,14 +39,13 @@ public class OrdersController(AppDbContext context) : ControllerBase
                 return BadRequest($"Stock insuficiente para el producto {p.Name} (id {p.Id}).");
         }
 
-        // Transacción: descontar stock + crear pedido + items
         using var trx = await context.Database.BeginTransactionAsync();
         try
         {
             foreach (var item in dto.Items)
             {
                 var p = products[item.ProductId];
-                p.Stock -= item.Quantity;
+                p.Stock -= item.Quantity; // Descuento de stock
             }
 
             var order = new Order
@@ -84,7 +80,7 @@ public class OrdersController(AppDbContext context) : ControllerBase
         }
     }
 
-    // Cliente: ver historial
+    // Cliente: historial
     [HttpGet("my")]
     [Authorize(Roles = "Cliente")]
     public async Task<ActionResult<IEnumerable<OrderDto>>> GetMyOrders()

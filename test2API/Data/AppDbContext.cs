@@ -1,4 +1,3 @@
-// Data/AppDbContext.cs
 using test2API.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,9 +15,7 @@ namespace test2API.Data
         {
             base.OnModelCreating(b);
 
-            b.Entity<User>()
-                .HasIndex(u => u.Email)
-                .IsUnique();
+            b.Entity<User>().HasIndex(u => u.Email).IsUnique();
 
             b.Entity<Product>()
                 .HasOne(p => p.Company)
@@ -49,7 +46,7 @@ namespace test2API.Data
                 .HasForeignKey(oi => oi.ProductId);
 
             b.Entity<Review>()
-                .HasIndex(r => new { r.ProductId, r.ClientId }) // una reseña por cliente/producto
+                .HasIndex(r => new { r.ProductId, r.ClientId })
                 .IsUnique();
         }
     }

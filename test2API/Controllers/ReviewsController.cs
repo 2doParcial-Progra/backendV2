@@ -1,4 +1,3 @@
-// Controllers/ReviewsController.cs
 using System.Security.Claims;
 using test2API.Data;
 using test2API.Dto.Review;
@@ -14,7 +13,6 @@ namespace test2API.Controllers;
 [Authorize]
 public class ReviewsController(AppDbContext context) : ControllerBase
 {
-    // Cliente deja reseña si el producto fue comprado por él en un pedido ENTREGADO
     [HttpPost]
     [Authorize(Roles = "Cliente")]
     public async Task<IActionResult> Create(ReviewCreateDto dto)
@@ -22,18 +20,14 @@ public class ReviewsController(AppDbContext context) : ControllerBase
         if (!ModelState.IsValid) return BadRequest(ModelState);
         var clientId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-        // ¿Existe producto?
         var product = await context.Products.FirstOrDefaultAsync(p => p.Id == dto.ProductId);
         if (product is null) return NotFound("Producto no encontrado");
 
-        // ¿Compró el cliente ese producto en un pedido ENTREGADO?
         var delivered = await context.Orders
             .Where(o => o.ClientId == clientId && o.Status == OrderStatus.Entregado)
             .AnyAsync(o => o.Items.Any(i => i.ProductId == dto.ProductId));
-
         if (!delivered) return BadRequest("Solo puedes reseñar productos comprados y entregados.");
 
-        // ¿Ya existe reseña del mismo cliente para este producto?
         var exists = await context.Reviews.AnyAsync(r => r.ProductId == dto.ProductId && r.ClientId == clientId);
         if (exists) return BadRequest("Ya dejaste una reseña para este producto.");
 
@@ -50,7 +44,6 @@ public class ReviewsController(AppDbContext context) : ControllerBase
         return Ok(new { reviewId = r.Id });
     }
 
-    // Público: ver reseñas de un producto
     [HttpGet("product/{productId:int}")]
     [AllowAnonymous]
     public async Task<ActionResult<IEnumerable<ReviewDto>>> GetByProduct(int productId)

@@ -1,4 +1,3 @@
-// Controllers/ProductsController.cs
 using test2API.Data;
 using test2API.Dto.Product;
 using test2API.Models;
@@ -7,13 +6,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
-namespace test2API.Controllers;
+namespace EcommerceAPI.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
 public class ProductsController(AppDbContext context) : ControllerBase
 {
-    // Público: listado + filtros (empresa y rango de precio)
+    // Público: listado con filtros
     [HttpGet]
     [AllowAnonymous]
     public async Task<ActionResult<IEnumerable<ProductDto>>> GetAll([FromQuery] int? companyId, [FromQuery] decimal? minPrice, [FromQuery] decimal? maxPrice)
@@ -61,7 +60,7 @@ public class ProductsController(AppDbContext context) : ControllerBase
         return p is null ? NotFound() : Ok(p);
     }
 
-    // CRUD solo para Empresa sobre SUS productos
+    // Crea producto: CompanyId se toma del usuario autenticado (NO del body)
     [HttpPost]
     [Authorize(Roles = "Empresa")]
     public async Task<ActionResult<ProductDto>> Create(ProductCreateDto dto)
@@ -95,6 +94,7 @@ public class ProductsController(AppDbContext context) : ControllerBase
         });
     }
 
+    // Solo el dueño puede actualizar
     [HttpPut("{id:int}")]
     [Authorize(Roles = "Empresa")]
     public async Task<IActionResult> Update(int id, ProductCreateDto dto)
@@ -112,6 +112,7 @@ public class ProductsController(AppDbContext context) : ControllerBase
         return NoContent();
     }
 
+    // Solo el dueño puede borrar
     [HttpDelete("{id:int}")]
     [Authorize(Roles = "Empresa")]
     public async Task<IActionResult> Delete(int id)
